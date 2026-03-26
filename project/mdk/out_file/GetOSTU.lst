@@ -1,0 +1,181 @@
+C251 COMPILER V5.60.0,  GetOSTU                                                            25/03/26  17:22:44  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE GetOSTU
+OBJECT MODULE PLACED IN .\out_file\GetOSTU.obj
+COMPILER INVOKED BY: D:\instill2\C251\BIN\C251.EXE GetOSTU.c LARGE FLOAT64 ROM(HUGE) WARNINGLEVEL(3) OPTIMIZE(SIZE) BROW
+                    -SE INCDIR(..\..\libraries\zf_common;..\..\libraries\zf_components;..\..\libraries\zf_device;..\..\libraries\zf_driver;..
+                    -\user;..\code;..\..\libraries\zf_components\stc32g_usb_lib;..\..\libraries\zf_components\seekfree_assistant) DEBUG PRINT
+                    -(.\out_file\GetOSTU.lst) TABS(2) OBJECT(.\out_file\GetOSTU.obj) 
+
+stmt  level    source
+
+    1          #include "zf_common_headfile.h"
+    2          
+    3          /*************************************************************************
+    4           *  函数名称：uint8 GetOSTU (uint8 *OSTUImage, uint16 width, uint16 height)
+    5           *  功能说明：大津法求阈值大小（C89兼容版，隔2行2列采样，指针优化，整数运算）
+    6           *  参数说明：OSTUImage ：图像数据指针
+    7           *            width     ：图像宽度
+    8           *            height    ：图像高度
+    9           *  函数返回：计算得到的最佳阈值
+   10           *  修改时间：2025年3月4日
+   11           *  备    注：所有变量在函数开头声明，使用指针遍历图像，步长3，缩放因子100
+   12           *************************************************************************/
+   13          uint8 GetOSTU(uint8 *OSTUImage, uint16 width, uint16 height)
+   14          {
+   15   1          /* 所有变量声明必须在函数开头（C89标准） */
+   16   1          uint16 X, Y;
+   17   1          uint32 Amount = 0;
+   18   1          uint32 PixelBack = 0;
+   19   1          uint32 PixelIntegralBack = 0;
+   20   1          uint32 PixelIntegral = 0;
+   21   1          int32 PixelIntegralFore = 0;
+   22   1          int32 PixelFore = 0;
+   23   1      
+   24   1          uint32 OmegaBack_100 = 0;
+   25   1          uint32 OmegaFore_100 = 0;
+   26   1          uint32 MicroBack_100 = 0;
+   27   1          uint32 MicroFore_100 = 0;
+   28   1          uint32 SigmaB = 0;
+   29   1          uint8 MinValue = 0, MaxValue = 0;
+   30   1          uint8 Threshold = 0;
+   31   1          int HistoGram[256];
+   32   1      
+   33   1          int32 diff_100 = 0;
+   34   1          uint32 temp1 = 0, temp2 = 0;
+   35   1          uint32 Sigma_100 = 0;
+   36   1      
+   37   1          /* 新增指针变量，必须在这里声明 */
+   38   1          uint8 *pRow;
+   39   1          uint8 *pCol;
+   40   1      
+   41   1          /* 初始化直方图 */
+   42   1          for (X = 0; X < 256; X++)
+   43   1          {
+   44   2              HistoGram[X] = 0;
+   45   2          }
+   46   1      
+   47   1          /* 指针优化：隔2行2列采样统计灰度直方图（步长3） */
+   48   1          pRow = OSTUImage;                 // 指向当前行起始
+   49   1          for (Y = 0; Y < height; Y += 3)   // 每隔2行取一行
+   50   1          {
+   51   2              pCol = pRow;                   // 指向当前行第一个采样点
+   52   2              for (X = 0; X < width; X += 3) // 每隔2列取一列
+   53   2              {
+   54   3                  HistoGram[*pCol]++;         // 统计灰度值
+   55   3                  pCol += 3;                   // 跳过2列
+   56   3              }
+C251 COMPILER V5.60.0,  GetOSTU                                                            25/03/26  17:22:44  PAGE 2   
+
+   57   2              pRow += 3 * width;               // 跳过2行（共3行宽度）
+   58   2          }
+   59   1      
+   60   1          /* 找最小灰度值（跳过直方图为0的灰度级） */
+   61   1          MinValue = 0;
+   62   1          while (MinValue < 256)
+   63   1          {
+   64   2              if (HistoGram[MinValue] != 0)
+   65   2                  break;
+   66   2              MinValue++;
+   67   2          }
+*** WARNING C186 IN LINE 62 OF GetOSTU.c: '<': meaningless use of an expression
+   68   1      
+   69   1          /* 找最大灰度值（跳过直方图为0的灰度级） */
+   70   1          MaxValue = 255;
+   71   1          while (MaxValue > MinValue)
+   72   1          {
+   73   2              if (HistoGram[MaxValue] != 0)
+   74   2                  break;
+   75   2              MaxValue--;
+   76   2          }
+   77   1      
+   78   1          /* 边界情况处理 */
+   79   1          if (MaxValue == MinValue)
+   80   1              return MaxValue;
+   81   1          if (MinValue + 1 == MaxValue)
+   82   1              return MinValue;
+   83   1      
+   84   1          /* 计算总像素数（采样后的） */
+   85   1          Amount = 0;
+   86   1          for (Y = MinValue; Y <= MaxValue; Y++)
+   87   1          {
+   88   2              Amount += HistoGram[Y];
+   89   2          }
+   90   1      
+   91   1          /* 计算整体灰度值总和（采样后的） */
+   92   1          PixelIntegral = 0;
+   93   1          for (Y = MinValue; Y <= MaxValue; Y++)
+   94   1          {
+   95   2              PixelIntegral += ((uint32)HistoGram[Y] * (uint32)Y);
+   96   2          }
+   97   1      
+   98   1          /* 遍历找最大类间方差（使用整数运算，缩放因子100） */
+   99   1          SigmaB = 0;
+  100   1          PixelBack = 0;
+  101   1          PixelIntegralBack = 0;
+  102   1      
+  103   1          for (Y = MinValue; Y < MaxValue; Y++)
+  104   1          {
+  105   2              PixelBack += HistoGram[Y];
+  106   2              PixelFore = Amount - PixelBack;
+  107   2      
+  108   2              if (PixelBack == 0 || PixelFore == 0)
+  109   2                  continue;
+  110   2      
+  111   2              PixelIntegralBack += ((uint32)HistoGram[Y] * (uint32)Y);
+  112   2              PixelIntegralFore = PixelIntegral - PixelIntegralBack;
+  113   2      
+  114   2              OmegaBack_100 = (PixelBack * 100) / Amount;
+  115   2              OmegaFore_100 = (PixelFore * 100) / Amount;
+  116   2      
+  117   2              MicroBack_100 = (PixelIntegralBack * 100) / PixelBack;
+  118   2              MicroFore_100 = (PixelIntegralFore * 100) / PixelFore;
+  119   2      
+  120   2              if (MicroBack_100 > MicroFore_100)
+  121   2                  diff_100 = MicroBack_100 - MicroFore_100;
+C251 COMPILER V5.60.0,  GetOSTU                                                            25/03/26  17:22:44  PAGE 3   
+
+  122   2              else
+  123   2                  diff_100 = MicroFore_100 - MicroBack_100;
+  124   2      
+  125   2              temp1 = OmegaBack_100 * OmegaFore_100;          // ≤ 10000
+  126   2              temp2 = diff_100 * diff_100;                    // 安全范围内
+  127   2              Sigma_100 = (temp1 / 100) * (temp2 / 100);      // 结果 ≤ 6.5e8，32位安全
+  128   2      
+  129   2              if (Sigma_100 > SigmaB)
+  130   2              {
+  131   3                  SigmaB = Sigma_100;
+  132   3                  Threshold = (uint8)Y;
+  133   3              }
+  134   2          }
+  135   1      
+  136   1          return Threshold;
+  137   1      }
+*** WARNING C183 IN LINE 21 OF GetOSTU.c: dead assignment eliminated
+*** WARNING C183 IN LINE 34 OF GetOSTU.c: dead assignment eliminated
+*** WARNING C183 IN LINE 34 OF GetOSTU.c: dead assignment eliminated
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =      1099     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------        569
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =    ------     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  4 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,204 @@
+C251 COMPILER V5.60.0,  Menu                                                               25/03/26  17:22:44  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE Menu
+OBJECT MODULE PLACED IN .\out_file\Menu.obj
+COMPILER INVOKED BY: D:\instill2\C251\BIN\C251.EXE Menu.c LARGE FLOAT64 ROM(HUGE) WARNINGLEVEL(3) OPTIMIZE(SIZE) BROWSE 
+                    -INCDIR(..\..\libraries\zf_common;..\..\libraries\zf_components;..\..\libraries\zf_device;..\..\libraries\zf_driver;..\us
+                    -er;..\code;..\..\libraries\zf_components\stc32g_usb_lib;..\..\libraries\zf_components\seekfree_assistant) DEBUG PRINT(.\
+                    -out_file\Menu.lst) TABS(2) OBJECT(.\out_file\Menu.obj) 
+
+stmt  level    source
+
+    1          #include "zf_common_headfile.h"
+    2          #include "Camera.h"  // 添加Camera.h头文件包含
+    3          #include "Motor.h"
+    4          
+    5          extern int16 speed1;                    // 左轮速度
+    6          extern int16 speed2;                    // 右轮速度
+    7          
+    8          // 声明所有需要的外部变量
+    9          extern ImageStatustypedef ImageStatus;  // 正确的结构体声明
+   10          extern uint8 Image_Solve_Finish_Flag;
+   11          
+   12          // 添加阈值变量的外部声明
+   13          extern uint8 Threshold_OSTU;
+   14          extern uint8 Threshold;
+   15          
+   16          // 添加环岛判断相关变量的外部声明
+   17          extern int whitehigh;
+   18          extern uint8 left_width;
+   19          extern uint8 right_width;
+   20          extern ImageFlagtypedef ImageFlag;
+   21          extern uint8 Ring_Help_Flag;
+   22          
+   23          // 环岛判断调试变量 - 从Camera.c中引入
+   24          extern uint8 left_ring_jump_found;     // 左环岛右下角跳变检测
+   25          extern uint8 right_ring_jump_found;    // 右环岛左下角跳变检测
+   26          extern uint8 left_straight_judge;       // 左边直线度
+   27          extern uint8 right_straight_judge;      // 右边直线度
+   28          extern uint8 left_corner_found;        // 左环岛左下角拐点检测
+   29          extern uint8 right_corner_found;       // 右环岛右下角拐点检测
+   30          extern uint8 ring_detect_status;        // 环岛检测状态
+   31          
+   32          //圆环检测
+   33          extern uint8 yuan_detected;      // 是否检测到圆环，1表示检测到
+   34          extern uint8 yuan_center_x;      // 圆环中心横坐标
+   35          extern uint8 yuan_center_y;      // 圆环中心纵坐标
+   36          
+   37          uint8 clean_image_flag = 0;
+   38          extern int8 key1_flag;
+   39          
+   40          void show_data(void)
+   41          {
+   42   1          // 所有变量声明必须在函数开头
+   43   1          int center_diff;
+   44   1          char road_type_str[20];
+   45   1        
+   46   1          if (mt9v03x_finish_flag){
+   47   2              // 根据按键状态切换图像显示
+   48   2              if(key1_flag % 2 == 1){
+   49   3                  // 显示图像
+   50   3                  ips200_show_gray_image(0, 0, mt9v03x_image[0], MT9V03X_W, MT9V03X_H, MT9V03X_W, MT9V03X_H, Th
+             -reshold);
+   51   3            
+   52   3            // 图像高度为60，我们在第65行开始显示阈值信息
+   53   3            ips200_set_color(RGB565_BLACK, RGB565_WHITE);
+   54   3              
+   55   3            
+C251 COMPILER V5.60.0,  Menu                                                               25/03/26  17:22:44  PAGE 2   
+
+   56   3            // 显示实际使用的阈值
+   57   3            ips200_show_string(0, 125, "Threshold:");
+   58   3            ips200_show_uint8(85, 125, Threshold);
+   59   3            
+   60   3            // 显示中线差值（整数）
+   61   3            ips200_show_string(130, 125, "Err:");
+   62   3            center_diff = ImageStatus.Det_True - 43;  // 正确的结构体成员访问
+   63   3            ips200_show_int32(165, 125, center_diff, 6);
+   64   3            
+   65   3      //      ips200_show_string(0, 145, "RingSt:");
+   66   3      //      ips200_show_uint8(80, 145, ring_detect_status);
+   67   3      
+   68   3      //      ips200_show_string(130, 145, "Lock:");
+   69   3      //      ips200_show_uint8(200, 145, Element_lock.LeftCirque | Element_lock.RightCirque);
+   70   3      
+   71   3      //      ips200_show_string(0, 145, "L_Speed:");
+   72   3      //      ips200_show_int32(80, 145, speed1, 4);
+   73   3      
+   74   3      //      ips200_show_string(130, 145, "R_Speed:");
+   75   3      //      ips200_show_int32(200, 145, speed2, 4);
+   76   3      
+   77   3            ips200_show_string(0, 145, "xo:");
+   78   3            ips200_show_int32(80, 145, yuan_center_x, 4);
+   79   3      
+   80   3            ips200_show_string(130, 145, "yo:");
+   81   3            ips200_show_int32(200, 145, yuan_center_y, 4);
+   82   3            
+   83   3            
+   84   3            // 显示道路类型（数字）
+   85   3            ips200_show_string(0, 165, "R_Type:");
+   86   3            ips200_show_int32(70, 165, ImageStatus.Road_type, 2);
+   87   3              
+   88   3      //      ips200_show_string(120, 165, "L-R_diff:");
+   89   3      //      ips200_show_int32(200, 165, left_width - right_width, 4);
+   90   3      
+   91   3            ips200_show_string(120, 165, "yuan:");
+   92   3            ips200_show_int32(200, 165, yuan_detected, 4);
+   93   3            
+   94   3            // 显示环岛判断相关特征变量
+   95   3            // 左边相关变量
+   96   3            ips200_show_string(0, 185, "L_Line:");
+   97   3            ips200_show_uint8(80, 185, ImageStatus.Left_Line);
+   98   3            
+   99   3            ips200_show_string(0, 205, "l_wid:");
+  100   3            ips200_show_int32(60, 205, left_width, 4);
+  101   3            
+  102   3            // 右边相关变量
+  103   3            ips200_show_string(120, 185, "R_Line:");
+  104   3            ips200_show_uint8(200, 185, ImageStatus.Right_Line);
+  105   3            
+  106   3            ips200_show_string(120, 205, "r_wid:");
+  107   3            ips200_show_int32(180, 205, right_width, 4);
+  108   3            
+  109   3            // 其他相关变量
+  110   3            ips200_show_string(0, 225, "OFFLine:");
+  111   3            ips200_show_uint8(70, 225, ImageStatus.OFFLine);
+  112   3            
+  113   3            ips200_show_string(120, 225, "whitehigh:");
+  114   3            ips200_show_int32(200, 225, whitehigh, 4);
+  115   3            
+  116   3            // 环岛判断关键变量
+  117   3            ips200_show_string(0, 240, "Ring_Flag:");
+  118   3            ips200_show_int32(80, 240, ImageFlag.image_element_rings_flag, 2);
+  119   3            
+  120   3            ips200_show_string(120, 240, "Ring_Help:");
+  121   3            ips200_show_uint8(200, 240, Ring_Help_Flag);
+C251 COMPILER V5.60.0,  Menu                                                               25/03/26  17:22:44  PAGE 3   
+
+  122   3            
+  123   3            // 环岛判断关键变量显示 - 新增调试信息
+  124   3            ips200_show_string(0, 260, "LJmp:");
+  125   3            ips200_show_uint8(70, 260, left_ring_jump_found);
+  126   3            
+  127   3            ips200_show_string(120, 260, "RJmp:");
+  128   3            ips200_show_uint8(190, 260, right_ring_jump_found);
+  129   3            
+  130   3            ips200_show_string(0, 280, "LStr:");
+  131   3            ips200_show_int32(70, 280, left_straight_judge, 3);
+  132   3            
+  133   3            ips200_show_string(120, 280, "RStr:");
+  134   3            ips200_show_int32(190, 280, right_straight_judge, 3);
+  135   3            
+  136   3            ips200_show_string(0, 300, "LCor:");
+  137   3            ips200_show_uint8(70, 300, left_corner_found);
+  138   3            
+  139   3            ips200_show_string(120, 300, "RCor:");
+  140   3            ips200_show_uint8(190, 300, right_corner_found);
+  141   3            
+  142   3                  // 设置标志位，表示下次需要清屏
+  143   3                  clean_image_flag = 1;
+  144   3              } else {
+  145   3                  // 不显示图像，只在需要时清屏一次
+  146   3                  if(clean_image_flag == 1){
+  147   4                      ips200_clear(RGB565_WHITE);
+  148   4                      clean_image_flag = 0;  // 清屏后重置标志
+  149   4              
+  150   4      //        // 显示舵机实际PWM
+  151   4      //        ips200_show_string(0, 105, "Servo PWM Real:");
+  152   4      //        ips200_show_int32(130,105, K5352_Duty, 6);
+  153   4              
+  154   4      //        ips200_show_string(0, 105, "RingSt:");
+  155   4      //        ips200_show_uint8(80, 105, ring_detect_status);
+  156   4      //  
+  157   4      //        ips200_show_string(130, 105, "Lock:");
+  158   4      //        ips200_show_uint8(200, 205, Element_lock.LeftCirque | Element_lock.RightCirque);
+  159   4                  }
+  160   3              }
+  161   2        }
+  162   1      }
+*** WARNING C47 IN LINE 44 OF Menu.c: 'road_type_str': unreferenced local variable
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =       897     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =         1     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =       152     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  1 WARNING(S),  0 ERROR(S)

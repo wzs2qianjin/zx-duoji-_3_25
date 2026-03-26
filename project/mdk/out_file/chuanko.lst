@@ -1,0 +1,121 @@
+C251 COMPILER V5.60.0,  chuanko                                                            25/03/26  17:22:45  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE chuanko
+OBJECT MODULE PLACED IN .\out_file\chuanko.obj
+COMPILER INVOKED BY: D:\instill2\C251\BIN\C251.EXE chuanko.c LARGE FLOAT64 ROM(HUGE) WARNINGLEVEL(3) OPTIMIZE(SIZE) BROW
+                    -SE INCDIR(..\..\libraries\zf_common;..\..\libraries\zf_components;..\..\libraries\zf_device;..\..\libraries\zf_driver;..
+                    -\user;..\code;..\..\libraries\zf_components\stc32g_usb_lib;..\..\libraries\zf_components\seekfree_assistant) DEBUG PRINT
+                    -(.\out_file\chuanko.lst) TABS(2) OBJECT(.\out_file\chuanko.obj) 
+
+stmt  level    source
+
+    1          #include "zf_common_headfile.h"
+    2          #include <string.h>   // 需要包含以使用 memcmp
+    3          #include <stdio.h>    // 需要包含以使用sscanf
+    4          #include "Motor.h"
+    5           
+    6          extern int8 stop_flag; 
+    7          extern float Speed_P_l, Speed_I_l, Speed_D_l;
+    8          extern float Speed_P_r, Speed_I_r, Speed_D_r; 
+    9          
+   10          
+   11          extern int16 Speed_Goal;
+   12          extern int16 nowspeed;
+   13          /**
+   14           * @brief 处理接收到的无线命令
+   15           */
+   16          void pc_command(void)
+   17          {
+   18   1        uint8 buffer[32];
+   19   1        uint8 len;
+   20   1        float param_value;
+   21   1        char param_type;
+   22   1        char confirm_msg[32];
+   23   1      
+   24   1        len = wireless_uart_read_buffer(buffer, 32);
+   25   1        
+   26   1        if (len >= 4 && memcmp(buffer, "stop", 4) == 0)
+   27   1          {
+   28   2              stop_flag = 1;
+   29   2       
+   30   2              // 可选：发送确认信息回电脑端，方便调试
+   31   2              wireless_uart_send_string("xiaochetingzhi.\r\n");
+   32   2          }
+   33   1        else if (len >= 2 && (buffer[0] == 'p' || buffer[0] == 'i' || buffer[0] == 'd'))
+   34   1        {
+   35   2          // 解析PID参数设置命令，格式如：p45, i0.2, d8.0
+   36   2              if (sscanf((char*)buffer, "%c%f", &param_type, &param_value) == 2)
+   37   2              {
+   38   3                  switch(param_type)
+   39   3                  {
+   40   4                      case 'p':
+   41   4                      case 'P':
+   42   4                          Speed_P_l = param_value;
+   43   4                          Speed_P_r = param_value;
+   44   4                          wireless_uart_send_string("P set to: ");
+   45   4                          break;
+   46   4                          
+   47   4                      case 'i':
+   48   4                      case 'I':
+   49   4                          Speed_I_l = param_value;
+   50   4                          Speed_I_r = param_value;
+   51   4                          wireless_uart_send_string("I set to: ");
+   52   4                          break;
+   53   4                          
+   54   4                      case 'd':
+   55   4                      case 'D':
+   56   4                          Speed_D_l = param_value;
+C251 COMPILER V5.60.0,  chuanko                                                            25/03/26  17:22:45  PAGE 2   
+
+   57   4                          Speed_D_r = param_value;
+   58   4                          wireless_uart_send_string("D set to: ");
+   59   4                          break;
+   60   4                          
+   61   4                      default:
+   62   4                          wireless_uart_send_string("Invalid parameter type\r\n");
+   63   4                          return;
+   64   4                  }
+   65   3                  
+   66   3                  // 发送确认信息
+   67   3                  sprintf(confirm_msg, "%.2f\r\n", param_value);
+   68   3                  wireless_uart_send_string(confirm_msg);
+   69   3              }
+   70   2              else
+   71   2              {
+   72   3                  wireless_uart_send_string("Format error\r\n");
+   73   3              }
+   74   2        }
+   75   1        
+   76   1      }
+   77          
+   78          void Vofa_show(void){
+   79   1        //打印实际速度和目标速度
+   80   1        char buffer[32];
+   81   1        sprintf(buffer, "%d,%d\r\n", nowspeed, Speed_Goal);
+   82   1        wireless_uart_send_string(buffer);
+   83   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =       462     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------        101
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =       116     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

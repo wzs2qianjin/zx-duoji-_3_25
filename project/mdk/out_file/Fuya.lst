@@ -1,0 +1,87 @@
+C251 COMPILER V5.60.0,  Fuya                                                               25/03/26  17:22:45  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE Fuya
+OBJECT MODULE PLACED IN .\out_file\Fuya.obj
+COMPILER INVOKED BY: D:\instill2\C251\BIN\C251.EXE Fuya.c LARGE FLOAT64 ROM(HUGE) WARNINGLEVEL(3) OPTIMIZE(SIZE) BROWSE 
+                    -INCDIR(..\..\libraries\zf_common;..\..\libraries\zf_components;..\..\libraries\zf_device;..\..\libraries\zf_driver;..\us
+                    -er;..\code;..\..\libraries\zf_components\stc32g_usb_lib;..\..\libraries\zf_components\seekfree_assistant) DEBUG PRINT(.\
+                    -out_file\Fuya.lst) TABS(2) OBJECT(.\out_file\Fuya.obj) 
+
+stmt  level    source
+
+    1          #include "zf_common_headfile.h"
+    2          
+    3          void FuYa(void)
+    4          {
+    5   1          pwm_init(PWM_3, FREQ, 500);// PWM 通道3 初始化频率50Hz  占空比初始为 0
+    6   1          pwm_init(PWM_4, FREQ, 0);// PWM 通道4 初始化频率50Hz  占空比初始为 0
+    7   1          // 此处编写用户代码 例如外设初始化代码等
+    8   1      
+    9   1          // 电调控制是看高电平时间，范围： 1ms-2ms
+   10   1          // 1ms 为 0%
+   11   1          // 2ms 为 100%
+   12   1      
+   13   1          // (1ms/20ms * PWM_DUTY_MAX)(PWM_DUTY_MAX是PWM的满占空比时候的值,默认值为10000)
+   14   1      
+   15   1          pwm_set_duty(PWM_3, 500);
+   16   1          pwm_set_duty(PWM_4, 500);
+   17   1      }
+   18          
+   19          void FYR_Running(uint16 Duty)
+   20          {
+   21   1          // 计算无刷电调转速   （1ms - 2ms）/20ms * PWM_DUTY_MAX (PWM_DUTY_MAX是PWM的满占空比时候的值,默认值为
+             -10000)
+   22   1          // 无刷电调转速 0%   为 500
+   23   1          // 无刷电调转速 20%  为 600
+   24   1          // 无刷电调转速 40%  为 700
+   25   1          // 无刷电调转速 60%  为 800
+   26   1          // 无刷电调转速 80%  为 900
+   27   1          // 无刷电调转速 100% 为 1000
+   28   1      
+   29   1          // 修改duty的值，可以修改无刷电调转速
+   30   1          pwm_set_duty(PWM_3, Duty);
+   31   1      //    pwm_set_duty(PWM_2, Duty);
+   32   1      }
+   33          
+   34          void FYL_Running(uint16 Duty)
+   35          {
+   36   1          // 计算无刷电调转速   （1ms - 2ms）/20ms * PWM_DUTY_MAX (PWM_DUTY_MAX是PWM的满占空比时候的值,默认值为
+             -10000)
+   37   1          // 无刷电调转速 0%   为 500
+   38   1          // 无刷电调转速 20%  为 600
+   39   1          // 无刷电调转速 40%  为 700
+   40   1          // 无刷电调转速 60%  为 800
+   41   1          // 无刷电调转速 80%  为 900
+   42   1          // 无刷电调转速 100% 为 1000
+   43   1      
+   44   1          // 修改duty的值，可以修改无刷电调转速
+   45   1      //    pwm_set_duty(PWM_1, Duty);
+   46   1          pwm_set_duty(PWM_4, Duty);
+   47   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =       102     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+C251 COMPILER V5.60.0,  Fuya                                                               25/03/26  17:22:45  PAGE 2   
+
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =    ------     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

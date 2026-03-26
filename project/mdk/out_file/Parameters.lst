@@ -1,0 +1,187 @@
+C251 COMPILER V5.60.0,  Parameters                                                         25/03/26  17:22:43  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE Parameters
+OBJECT MODULE PLACED IN .\out_file\Parameters.obj
+COMPILER INVOKED BY: D:\instill2\C251\BIN\C251.EXE Parameters.c LARGE FLOAT64 ROM(HUGE) WARNINGLEVEL(3) OPTIMIZE(SIZE) B
+                    -ROWSE INCDIR(..\..\libraries\zf_common;..\..\libraries\zf_components;..\..\libraries\zf_device;..\..\libraries\zf_driver
+                    -;..\user;..\code;..\..\libraries\zf_components\stc32g_usb_lib;..\..\libraries\zf_components\seekfree_assistant) DEBUG PR
+                    -INT(.\out_file\Parameters.lst) TABS(2) OBJECT(.\out_file\Parameters.obj) 
+
+stmt  level    source
+
+    1          #include "zf_common_headfile.h"
+    2          
+    3          //¹ÊÕÏ±¨¾¯µÆ
+    4          #define LED1                    (IO_P52 )
+    5          #define KEY_PIN        IO_PB3
+    6          
+    7          //¼¤¹âÍ·Òý½Å
+    8          #define LASER_HEAD_PIN IO_P67
+    9          
+   10          //WiFiºê¶¨Òå
+   11          #define WIFI_SSID_TEST          "ZUOZUOZUO"
+   12          #define WIFI_PASSWORD_TEST      "20060417" // Èç¹ûÐèÒªÁ¬½ÓµÄWIFI Ã»ÓÐÃÜÂëÔòÐèÒª½« ÕâÀï Ìæ»»Îª NULL
+   13          
+   14          // È«¾Ö²ÎÊý¶¨Òå
+   15          uint8 OSTU_Low=0;
+   16          uint8 OSTU_High=0;
+   17          int Gain_High=0;
+   18          int Gain_Low=0;
+   19          int whitehigh;
+   20          unsigned char ImageScanInterval;
+   21          unsigned char ImageScanInterval_Cross;
+   22          
+   23          uint16 BG = 300;           // ÆØ¹âÊ±¼ä
+   24          
+   25          float SteerP = 0.0, SteerD = 0.0,SteerP2 = 0.0;
+   26          
+   27          //// Í¼Ïñ±¸·ÝÊý×é£¬ÔÚ·¢ËÍÇ°½«Í¼Ïñ±¸·ÝÔÙ½øÐÐ·¢ËÍ£¬ÕâÑù¿ÉÒÔ±ÜÃâÍ¼Ïñ³öÏÖËºÁÑµÄÎÊÌâ
+   28          //uint8 far image_copy[LCDH][LCDW];
+   29          
+   30          void All_Init(void)
+   31          {
+   32   1        gpio_init(LED1, GPO, 0, GPO_PUSH_PULL);
+   33   1        gpio_init(KEY_PIN, GPI, 1, GPI_PULL_UP);
+   34   1        
+   35   1        
+   36   1        //ÆÁÄ»£¬ÉãÏñÍ·³õÊ¼»¯
+   37   1        ips200_init();
+   38   1          ips200_show_string(0, 0, "mt9v03x init.");
+   39   1          while(1)
+   40   1          {
+   41   2              system_delay_ms(100);   
+   42   2              if(mt9v03x_init())
+   43   2                  ips200_show_string(0, 16, "mt9v03x reinit.");
+   44   2              else
+   45   2                  break;
+   46   2          gpio_toggle_level(LED1);                                 // ¶ÌÑÓÊ±¿ìËÙÉÁµÆ±íÊ¾Òì³£
+   47   2          }
+   48   1          ips200_show_string(0, 16, "init success.");
+   49   1        ips200_clear(RGB565_WHITE);
+   50   1        
+   51   1        mt9v03x_set_exposure_time(BG);//ÆØ¹âÊ±¼ä³õÊ¼»¯£¬ÐèÒªµ÷½ÚÆØ¹âµÄ»°ÐèÒªÏÈ½øÐÐÒ»´Î³õÊ¼»¯
+   52   1        
+   53   1        Motor_Init();
+   54   1        Servo_Init();
+   55   1        Encoder_Init();
+   56   1        Buzzer_Init();
+C251 COMPILER V5.60.0,  Parameters                                                         25/03/26  17:22:43  PAGE 2   
+
+   57   1        
+   58   1        //¼¤¹â³õÊ¼»¯
+   59   1        gpio_init(LASER_HEAD_PIN, GPO, 0, GPO_PUSH_PULL);
+   60   1        
+   61   1        //´®¿Ú³õÊ¼»¯
+   62   1        if(wireless_uart_init())                                          // ÅÐ¶ÏÊÇ·ñÍ¨¹ý³õÊ¼»¯
+   63   1          {
+   64   2              while(1)                                                      // ³õÊ¼»¯Ê§°Ü¾ÍÔÚÕâ½øÈëËÀÑ­»·
+   65   2              {
+   66   3                  gpio_toggle_level(LED1);                                  // ·­×ª LED Òý½ÅÊä³öµçÆ½ ¿ØÖÆ LED Á
+             -ÁÃð
+   67   3                  system_delay_ms(100);                                     // ¶ÌÑÓÊ±¿ìËÙÉÁµÆ±íÊ¾Òì³£
+   68   3              }
+   69   2          }
+   70   1        wireless_uart_send_byte('\r');
+   71   1          wireless_uart_send_byte('\n');
+   72   1          wireless_uart_send_string("SEEKFREE wireless uart demo.\r\n");    // ³õÊ¼»¯Õý³£ Êä³ö²âÊÔÐÅÏ¢
+   73   1        
+   74   1      //  //WiFiÍ¼´«³õÊ¼»¯
+   75   1      //  while(wifi_spi_init(WIFI_SSID_TEST, WIFI_PASSWORD_TEST))
+   76   1      //    {
+   77   1      //        printf("\r\n connect wifi failed. \r\n");
+   78   1      //        system_delay_ms(100);                                                   // ³õÊ¼»¯Ê§°Ü µÈ´ý 100m
+             -s
+   79   1      //    }
+   80   1      
+   81   1      //    printf("\r\n module version:%s",wifi_spi_version);                          // Ä£¿é¹Ì¼þ°æ±¾
+   82   1      //    printf("\r\n module mac    :%s",wifi_spi_mac_addr);                         // Ä£¿é MAC ÐÅÏ¢
+   83   1      //    printf("\r\n module ip     :%s",wifi_spi_ip_addr_port);                     // Ä£¿é IP µØÖ·
+   84   1      
+   85   1      //    // zf_device_wifi_spi.h ÎÄ¼þÄÚµÄºê¶¨Òå¿ÉÒÔ¸ü¸ÄÄ£¿éÁ¬½Ó(½¨Á¢) WIFI Ö®ºó£¬ÊÇ·ñ×Ô¶¯Á¬½Ó TCP ·þÎñÆ÷¡¢´´
+             -½¨ UDP Á¬½Ó¡¢´´½¨ TCP ·þÎñÆ÷µÈ²Ù×÷
+   86   1      //    if(1 != WIFI_SPI_AUTO_CONNECT)                                              // Èç¹ûÃ»ÓÐ¿ªÆô×Ô¶¯Á¬½Ó
+             - ¾ÍÐèÒªÊÖ¶¯Á¬½ÓÄ¿±ê IP
+   87   1      //    {
+   88   1      //        while(wifi_spi_socket_connect(                                          // ÏòÖ¸¶¨Ä¿±ê IP µÄ¶Ë¿Ú
+             -½¨Á¢ TCP Á¬½Ó
+   89   1      //            "TCP",                                                              // Ö¸¶¨Ê¹ÓÃTCP·½Ê½Í¨Ñ¶
+   90   1      //            WIFI_SPI_TARGET_IP,                                                 // Ö¸¶¨Ô¶¶ËµÄIPµØÖ·£¬Ìî
+             -Ð´ÉÏÎ»»úµÄIPµØÖ·
+   91   1      //            WIFI_SPI_TARGET_PORT,                                               // Ö¸¶¨Ô¶¶ËµÄ¶Ë¿ÚºÅ£¬Ìî
+             -Ð´ÉÏÎ»»úµÄ¶Ë¿ÚºÅ£¬Í¨³£ÉÏÎ»»úÄ¬ÈÏÊÇ8080
+   92   1      //            WIFI_SPI_LOCAL_PORT))                                               // Ö¸¶¨±¾»úµÄ¶Ë¿ÚºÅ
+   93   1      //        {
+   94   1      //            // Èç¹ûÒ»Ö±½¨Á¢Ê§°Ü ¿¼ÂÇÒ»ÏÂÊÇ²»ÊÇÃ»ÓÐ½ÓÓ²¼þ¸´Î»
+   95   1      //            printf("\r\n Connect TCP Servers error, try again.");
+   96   1      //            system_delay_ms(100);                                               // ½¨Á¢Á¬½ÓÊ§°Ü µÈ´ý 10
+             -0ms
+   97   1      //        }
+   98   1      //    }
+   99   1      //  
+  100   1      //  // Öð·ÉÖúÊÖ³õÊ¼»¯ Êý¾Ý´«ÊäÊ¹ÓÃ¸ßËÙWIFI SPI
+  101   1      //  seekfree_assistant_interface_init(SEEKFREE_ASSISTANT_WIFI_SPI);
+  102   1      //  
+  103   1      //  seekfree_assistant_camera_information_config(SEEKFREE_ASSISTANT_MT9V03X, image_copy[0], LCDW, LCDH);
+  104   1        //-------------------------------
+  105   1        
+  106   1        FuYa();
+  107   1        
+  108   1        Speed_decision();//µç»ú²ÎÊý³õÊ¼»¯
+  109   1        
+  110   1        OSTU_Low = 40;//¶þÖµ»¯×îµÍãÐÖµ
+  111   1          OSTU_High = 200;//¶þÖµ»¯×î¸ßãÐÖµ
+  112   1          Gain_High = 9;//°×ÁÐ×î¸ßãÐÖµ
+  113   1          Gain_Low = -3;//°×ÁÐ×îµÍãÐÖµ
+  114   1      
+C251 COMPILER V5.60.0,  Parameters                                                         25/03/26  17:22:43  PAGE 3   
+
+  115   1          whitehigh = 0;                       //³õÊ¼°×ÁÐ
+  116   1          ImageStatus.TowPoint = 27;           //³õÊ¼Ç°Õ°32 30
+  117   1          ImageScanInterval = 3;               //É¨±ß·¶Î§    ÉÏÒ»ÐÐµÄ±ß½ç+-ImageScanInterval
+  118   1          ImageScanInterval_Cross = 3;         //Ê®×ÖÉ¨Ïß·¶Î§
+  119   1        
+  120   1        /**¶æ»ú·½Ïò»·pd²ÎÊý**/
+  121   1          SteerP = 11.3;    //13.5;//P 16.5
+  122   1          SteerD = 3.2;   //16;//D 45
+  123   1        SteerP2 = 1.0;
+  124   1      
+  125   1          SteerPIDdata.P = SteerP;
+  126   1          SteerPIDdata.D = SteerD;
+  127   1        SteerPIDdata.KP2 = SteerP2;
+  128   1        
+  129   1        /**ÔªËØËø³õÊ¼»¯ - ÆôÓÃËùÓÐÔªËØ¼ì²â**/
+  130   1        Element_lock.Straight = 1;      // Ö±µÀ¼ì²â
+  131   1        Element_lock.Cross = 1;         // Ê®×Ö¼ì²â
+  132   1        Element_lock.LeftCirque = 1;    // ×ó»·µº¼ì²â
+  133   1        Element_lock.RightCirque = 1;   // ÓÒ»·µº¼ì²â
+  134   1        Element_lock.Ramp = 1;          // ÆÂµÀ¼ì²â
+  135   1        Element_lock.LeftObstacle = 1;  // ×ó±ÜÕÏ¼ì²â
+  136   1        Element_lock.RightObstacle = 1; // ÓÒ±ÜÕÏ¼ì²â
+  137   1        Element_lock.Zebracross = 1;    // °ßÂíÏß¼ì²â
+  138   1        Element_lock.Running = 1;       // Ö±µÀ¼ÓËÙ¼ì²â
+  139   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =       445     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =        24     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =       135     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

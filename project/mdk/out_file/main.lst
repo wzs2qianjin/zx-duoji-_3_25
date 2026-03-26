@@ -1,0 +1,190 @@
+C251 COMPILER V5.60.0,  main                                                               25/03/26  17:22:45  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE main
+OBJECT MODULE PLACED IN .\out_file\main.obj
+COMPILER INVOKED BY: D:\instill2\C251\BIN\C251.EXE ..\user\main.c LARGE FLOAT64 ROM(HUGE) WARNINGLEVEL(3) OPTIMIZE(SIZE)
+                    - BROWSE INCDIR(..\..\libraries\zf_common;..\..\libraries\zf_components;..\..\libraries\zf_device;..\..\libraries\zf_driv
+                    -er;..\user;..\code;..\..\libraries\zf_components\stc32g_usb_lib;..\..\libraries\zf_components\seekfree_assistant) DEBUG 
+                    -PRINT(.\out_file\main.lst) TABS(2) OBJECT(.\out_file\main.obj) 
+
+stmt  level    source
+
+    1          #include "zf_common_headfile.h"
+    2          
+    3          //¹ÊÕÏ±¨¾¯µÆ
+    4          #define LED1                    (IO_P52 )
+    5          #define KEY_PIN        IO_PB3
+    6          
+    7          #define DIR_L       ( IO_P75 )      //×óµç»ú·½Ïò
+    8          #define PWM_L               ( PWMB_CH1_P74 )
+    9                                        
+   10          #define DIR_R               ( IO_P77 )      //ÓÒµç»ú·½Ïò
+   11          #define PWM_R               ( PWMB_CH3_P76 )
+   12          
+   13          // ¶¨Òå°´¼üÒý½Å
+   14          #define KEY1_PIN        IO_PB2
+   15          #define KEY2_PIN        IO_PB3
+   16          
+   17          // ¿ª¹Ø×´Ì¬±äÁ¿
+   18          uint8 key1_status = 1;
+   19          uint8 key2_status = 1;
+   20          
+   21          // ÉÏÒ»´Î¿ª¹Ø×´Ì¬±äÁ¿
+   22          uint8 key1_last_status;
+   23          uint8 key2_last_status;
+   24          
+   25          // ¿ª¹Ø±êÖ¾Î»
+   26          int8 key1_flag;
+   27          int8 key2_flag;
+   28          
+   29          
+   30          // *************************** ºê¶¨Òå ***************************
+   31          #define PIT_CH_STEER      (TIM3_PIT)
+   32          
+   33          // È«¾Ö±êÖ¾Î»£¨ÖÐ¶ÏÖÃÎ»£¬Ö÷Ñ­»·ÇåÁã£©
+   34          volatile uint8 flag_5ms_motor = 0;  // 5msµç»úÈÎÎñ±êÖ¾
+   35          volatile uint8 flag_3ms_steer = 0;  // 3ms¶æ»úÈÎÎñ±êÖ¾
+   36          
+   37          // *************************** º¯ÊýÉùÃ÷ ***************************
+   38          void pit_handler_motor(void);    // TIM0 5msÖÐ¶Ï»Øµ÷£¨µç»ú£©
+   39          void pit_handler_steer(void);    // TIM1 3msÖÐ¶Ï»Øµ÷£¨¶æ»ú£©
+   40          
+   41          
+   42          int16 speed2 = 0;
+   43          int16 speed1 = 0;
+   44                
+   45          extern int8 stop_flag; 
+   46          
+   47          void main(void)
+   48          {
+   49   1          clock_init(SYSTEM_CLOCK_96M);         // Ê±ÖÓÅäÖÃ¼°ÏµÍ³³õÊ¼»¯<Îñ±Ø±£Áô>
+   50   1          debug_init();                           // µ÷ÊÔ´®¿ÚÐÅÏ¢³õÊ¼»¯
+   51   1      
+   52   1        gpio_init(IO_P14, GPO, 0, GPO_PUSH_PULL); //²âÊ±¼äÓÃµÄ
+   53   1        
+   54   1          // ´Ë´¦±àÐ´ÓÃ»§´úÂë ÀýÈçÍâÉè³õÊ¼»¯´úÂëµÈ
+   55   1        All_Init();
+   56   1      
+C251 COMPILER V5.60.0,  main                                                               25/03/26  17:22:45  PAGE 2   
+
+   57   1          //³õÊ¼»¯1msÖÐ¶Ï
+   58   1          pit_ms_init(PIT_CH_STEER, 1, pit_handler_steer);
+   59   1      
+   60   1          //ÉÏµçÑÓÊ±2Ãë£¬µÈ´ýÏµÍ³ÎÈ¶¨ºóÆô¶¯
+   61   1          system_delay_ms(2000);
+   62   1        
+   63   1        gpio_set_level(IO_P14,0);
+   64   1        
+   65   1          while(1)
+   66   1          {   
+   67   2              //system_delay_ms(100);   //²âÊ±ÓÃµÄ
+   68   2          pwm_set_duty(PWM_3, 500);
+   69   2          pwm_set_duty(PWM_4, 500);
+   70   2          
+   71   2          
+   72   2          // ¶ÁÈ¡°´¼ü£¨ÓÃÀ´¿ØÖÆÍ¼ÏñÏÔÊ¾£©
+   73   2              key1_last_status = key1_status;
+   74   2              key1_status = gpio_get_level(KEY1_PIN);
+   75   2              if(key1_status && !key1_last_status){
+   76   3            key1_flag ++;
+   77   3          } 
+   78   2          //---------------------------¿ªÆô¸ºÑ¹----------------------
+   79   2          key2_last_status = key2_status;
+   80   2              key2_status = gpio_get_level(KEY2_PIN);
+   81   2              if(key2_status && !key2_last_status){
+   82   3            key2_flag ++;
+   83   3          } 
+   84   2          if(key2_flag % 2 == 1)   
+   85   2          {
+   86   3            FYL_Running(550);
+   87   3            FYR_Running(550);
+   88   3          }else{
+   89   3            FYL_Running(500);
+   90   3            FYR_Running(500);
+   91   3          }
+   92   2          
+   93   2          
+   94   2      //    //--------------------------- ¿ª»·¿ØÖÆ£¬Ö±½Ó¸øµç»úpwm¸³Öµ ----------------------------
+   95   2      //      gpio_set_level(DIR_L, GPIO_LOW);// DIRÉèÖÃµÍµçÆ½
+   96   2      ////        gpio_set_level(DIR_L, GPIO_HIGH);// DIRÉèÖÃ¸ßµçÆ½
+   97   2      //      pwm_set_duty(PWM_L, 2500);// ÉèÖÃÕ¼¿Õ±È     ËÙ¶ÈÊÇ90
+   98   2      //    
+   99   2      //      gpio_set_level(DIR_R, GPIO_LOW);// DIRÉèÖÃµÍµçÆ½
+  100   2      ////        gpio_set_level(DIR_R, GPIO_HIGH);// DIRÉèÖÃ¸ßµçÆ½
+  101   2      //      pwm_set_duty(PWM_R, 2500);// ÉèÖÃÕ¼¿Õ±È
+  102   2          
+  103   2          
+  104   2          // -------------------------- µÚ¶þ²½£º´¦Àí5ms¶æ»úÈÎÎñ --------------------------
+  105   2              if(flag_3ms_steer >= 3)   //Ö÷Ñ­»·Ì«Âý£¬==3µÄ»°ºÜ¿ÉÄÜ»áÒòÎªÀ´²»¼°´¦ÀíÈ»ºó´í¹ý£¬´í¹ýµÄ»°ºóÃæ¾Í²»¿ÉÄ
+             -Ü»á½øÀ´ÁË
+  106   2              {
+  107   3                  flag_3ms_steer -= 3;  // ÇåÁã±êÖ¾  
+  108   3                  SteerPID_Realize((float)ImageStatus.Det_True - MiddleLine);  // ¶æ»úPID¿ØÖÆ£¨´«ÈëÊÓ¾õÖÐÏß²îÖµ
+             -£©
+  109   3              }
+  110   2          
+  111   2          // -------------------------- µÚÈý²½£º±àÂëÆ÷¶ÁÈ¡ --------------------------
+  112   2              if(flag_5ms_motor >= 5)
+  113   2              {
+  114   3            flag_5ms_motor -= 5;  // ÇåÁã±êÖ¾
+  115   3                  speed2 = -encoder_get_count(ENCODER_DIR_R);                  // »ñÈ¡±àÂëÆ÷¼ÆÊý
+  116   3                  speed1 = encoder_get_count(ENCODER_DIR_L);                  // »ñÈ¡±àÂëÆ÷¼ÆÊý
+  117   3                  encoder_clear_count(ENCODER_DIR_R);                                     // Çå¿Õ±àÂëÆ÷¼ÆÊý
+  118   3                  encoder_clear_count(ENCODER_DIR_L);                                     // Çå¿Õ±àÂëÆ÷¼ÆÊý
+  119   3            
+  120   3            if(stop_flag != 1){
+C251 COMPILER V5.60.0,  main                                                               25/03/26  17:22:45  PAGE 3   
+
+  121   4              speed_measure();
+  122   4            }else{
+  123   4              pwm_set_duty(PWM_L, 0);
+  124   4              pwm_set_duty(PWM_R, 0);
+  125   4            }
+  126   3              }
+  127   2          
+  128   2          // -------------------------- µÚËÄ²½£ºÊÓ¾õ×Ü´¦Àí --------------------------
+  129   2          
+  130   2          show_data();    
+  131   2          
+  132   2          pc_command();
+  133   2          
+  134   2          //gpio_set_level(IO_P14,1);
+  135   2          Image_Solve();    //5.58ms
+  136   2          //gpio_set_level(IO_P14,0);
+  137   2          
+  138   2          Vofa_show();
+  139   2          
+  140   2          } 
+  141   1      }
+  142          
+  143          // *************************** ÖÐ¶Ï»Øµ÷º¯Êý£¨½öÖÃÎ»±êÖ¾£¬²»Ö´ÐÐ¸´ÔÓÂß¼­£© ***************************
+  144          void pit_handler_steer(void)
+  145          {
+  146   1        flag_3ms_steer ++;
+  147   1        flag_5ms_motor ++;
+  148   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =       481     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =        12     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        40     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

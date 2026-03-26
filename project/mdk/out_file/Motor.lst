@@ -1,0 +1,295 @@
+C251 COMPILER V5.60.0,  Motor                                                              25/03/26  17:22:43  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE Motor
+OBJECT MODULE PLACED IN .\out_file\Motor.obj
+COMPILER INVOKED BY: D:\instill2\C251\BIN\C251.EXE Motor.c LARGE FLOAT64 ROM(HUGE) WARNINGLEVEL(3) OPTIMIZE(SIZE) BROWSE
+                    - INCDIR(..\..\libraries\zf_common;..\..\libraries\zf_components;..\..\libraries\zf_device;..\..\libraries\zf_driver;..\u
+                    -ser;..\code;..\..\libraries\zf_components\stc32g_usb_lib;..\..\libraries\zf_components\seekfree_assistant) DEBUG PRINT(.
+                    -\out_file\Motor.lst) TABS(2) OBJECT(.\out_file\Motor.obj) 
+
+stmt  level    source
+
+    1          #include "zf_common_headfile.h"
+    2          //#include "Camera.h"  // Ìí¼ÓCamera.hÍ·ÎÄ¼ş£¬°üº¬ImageStatusºÍImageFlag½á¹¹Ìå¶¨Òå
+    3          
+    4          
+    5          #define DIR_L       ( IO_P75 )      //×óµç»ú·½Ïò
+    6          #define PWM_L               ( PWMB_CH1_P74 )
+    7                                        
+    8          #define DIR_R               ( IO_P77 )      //ÓÒµç»ú·½Ïò
+    9          #define PWM_R               ( PWMB_CH3_P76 )
+   10          
+   11          extern int16 speed1;                    // ×óÂÖËÙ¶È
+   12          extern int16 speed2;                    // ÓÒÂÖËÙ¶È
+   13          extern int K5352_Duty;
+   14          
+   15          int16 nowspeed = 0;           // pulse±íÊ¾nowspeed
+   16          
+   17          int8 stop_flag = 0;
+   18          
+   19          //µç»ú×î´ópwm
+   20          int16 PWM_MAX = 6000;
+   21          
+   22          //ËÙ¶È¾ö²ß
+   23          int16 Speed_Goal = 0;          //³õÊ¼ËÙ¶È
+   24          int16 Speed_Goal_YS = 0;       //ÔÈËÙËÙ¶È
+   25          int16 Speed_Goal_Z = 0;        //³¤Ö±µÀËÙ¶È
+   26          int16 Speed_Goal_Y1 = 0;       //Ô²»·½ø³Ì1
+   27          int16 Speed_Goal_Y2 = 0;       //Ô²»·½ø³Ì2
+   28          int16 Spedd_Goal_Pd = 0;       //ÆÂµÀËÙ¶È
+   29          int16 Spedd_Goal_Low = 0;      //×îµÍËÙ¶È
+   30          
+   31          //×óÂÖ
+   32          int16 Speed_Goal_l = 0;        //Ä¿±êËÙ¶È
+   33          int16 Speed_Encoder_l = 0;     //µ±Ç°ËÙ¶È
+   34          float Speed_P_l = 0.0f, Speed_I_l = 0.0f, Speed_D_l = 0.0f;
+   35          int16 Speed_Erro_l = 0;        //µ±Ç°Îó²î
+   36          int16 Speed_PID_OUT_l = 0;     //Õ¼¿Õ±ÈÊä³ö
+   37          int16 Speed_Lasterro_l = 0;    //ÉÏ´ÎÎó²î
+   38          int16 Speed_Preverro_l = 0;    //ÉÏÉÏ´ÎÎó²î
+   39          
+   40          //ÓÒÂÖ
+   41          int16 Speed_Goal_r = 0;        //Ä¿±êËÙ¶È
+   42          int16 Speed_Encoder_r = 0;     //µ±Ç°ËÙ¶È
+   43          float Speed_P_r = 0.0f, Speed_I_r = 0.0f, Speed_D_r = 0.0f;
+   44          int16 Speed_Erro_r = 0;        //µ±Ç°Îó²î
+   45          int16 Speed_PID_OUT_r = 0;     //Õ¼¿Õ±ÈÊä³ö
+   46          int16 Speed_Lasterro_r = 0;    //ÉÏ´ÎÎó²î
+   47          int16 Speed_Preverro_r = 0;    //ÉÏÉÏ´ÎÎó²î
+   48          
+   49          float Wandaoxishu = 0.0f;
+   50          float Zhidaoxishu = 0.0f;
+   51          float Left_Speed_Co = 0.0f, Right_Speed_Co = 0.0f; //²îËÙ
+   52          
+   53          void Motor_Init(void)
+   54          {
+   55   1        gpio_init(DIR_L, GPO, GPIO_HIGH, GPO_PUSH_PULL);   // GPIO ³õÊ¼»¯ÎªÍÆÍì Ä¬ÈÏ¸ßµçÆ½Êä³ö
+   56   1          pwm_init(PWM_L, 17000, 0);                         // PWM Í¨µÀ³õÊ¼»¯ÆµÂÊ 17KHz Õ¼¿Õ±È³õÊ¼Îª 0
+C251 COMPILER V5.60.0,  Motor                                                              25/03/26  17:22:43  PAGE 2   
+
+   57   1      
+   58   1          gpio_init(DIR_R, GPO, GPIO_HIGH, GPO_PUSH_PULL);   // GPIO ³õÊ¼»¯ÎªÍÆÍì Ä¬ÈÏ¸ßµçÆ½Êä³ö
+   59   1          pwm_init(PWM_R, 17000, 0); 
+   60   1      }
+   61          
+   62          void Speed_decision()
+   63          {
+   64   1      
+   65   1          Speed_P_l = 60.0;
+   66   1          Speed_I_l = 2.2;
+   67   1          Speed_D_l = 4.0;
+   68   1          Speed_P_r = 60.0;
+   69   1          Speed_I_r = 2.2;
+   70   1          Speed_D_r = 4.0;
+   71   1      
+   72   1          //²îËÙÏµÊı£¬ĞèÒª¶Ô²îËÙ½øĞĞ¸ü¸ÄµÄ»°¸ÄÕâ¸öÏµÊı¾Í¿ÉÒÔ
+   73   1          //²îËÙ²¿·ÖÊÇ±È½ÏºËĞÄµÄ£¬×Ô¼º¿ÉÒÔ×Ô¼ºÈ¥Ğ´Ò»¸ö£¬ÎÒ¸Ğ¾õÎÒÃÇÓÃµÄÕâ¸öÓĞĞ©ÎÊÌâ£¬µ«ÊÇĞ§¹û»¹Ëã¿ÉÒÔ£¬ËùÒÔÎÒÀÁµ
+             -Ã¸ÄÁË£¬·´ÕıÄÜÉÏ4m
+   74   1          Left_Speed_Co = 0.18;
+   75   1          Right_Speed_Co = 0.18;
+   76   1      
+   77   1          Speed_Goal_YS = 150;//ÔÈËÙËÙ¶È 
+   78   1          Speed_Goal_Z = 240;//Ö±µÀËÙ¶È
+   79   1          Speed_Goal_Y1 = 135;//Ô²»·´¦Ä¿±êËÙ¶È
+   80   1          Speed_Goal_Y2 = 135;//Èë»·ºóÄ¿±êËÙ¶È
+   81   1      //    Spedd_Goal_Pd = 85;//ÆÂµÀËÙ¶È
+   82   1          Spedd_Goal_Low = 135;//×îµÍËÙ¶È
+   83   1      
+   84   1          Zhidaoxishu = 0.09;//Ö±µÀ½µËÙÏµÊı 20 * 1 = 20
+   85   1          Wandaoxishu = 0.28;//ÍäµÀ½µËÙÏµÊı 400 * 0.1 = 40 £¬ËãÒ»ÏÂ¾ÍÖªµÀ´ó¸ÅµÄÁË£¬È»ºóÔÙÏ¸µ÷£¬»»ÁË¸ö¼òµ¥µÄËÙ¶È
+             -¾ö²ß·½·¨·´¶øÖ±½Ó4.15mÁË£¬Ö»ÄÜËµ´óµÀÖÁ¼ò
+   86   1      }
+   87          
+   88          int16 speed = 0;
+   89          //ËÙ¶È¿ØÖÆ£¬Ò²¾ÍÊÇËÙ¶È¾ö²ß
+   90          int16 Control_Speed(void)
+   91          {
+   92   1          //¿ÉÒÔÍ¨¹ı°×ÁĞ»òÕßÆ«²îµÃµ½µÄÏµÊıÀ´½øĞĞËÙ¶È¾ö²ß£¬·Ö³¡µØÑ¡Ôñ
+   93   1          uint8 speedhigh = 55  - whitehigh;//°×ÁĞ
+   94   1      
+   95   1          //±ÜÃâ±¨´í£¬ĞèÒª¼ÓÉÏ¾ÍĞĞ
+   96   1      //    uint8 speeddev = abs(ImageStatus.Det_True - MiddleLine);//Æ«²î
+   97   1          if(ImageStatus.Road_type == LeftCirque || ImageStatus.Road_type == RightCirque)//½øÔ²»·
+   98   1          {
+   99   2          speed = Speed_Goal_Y1;
+  100   2              if(ImageFlag.image_element_rings_flag <= 2)//1¡¢2½øÈëÔ²»·
+  101   2              {
+  102   3                  speed = Speed_Goal_Y1;
+  103   3              }
+  104   2              else if(ImageFlag.image_element_rings_flag <= 4)//3¡¢4Èë»·
+  105   2              {
+  106   3                  speed = Speed_Goal_Y2;
+  107   3              }
+  108   2              else if(ImageFlag.image_element_rings_flag <= 5)//5»·ÄÚ
+  109   2              {
+  110   3                  speed = Speed_Goal_Y2;
+  111   3              }
+  112   2              else//6¡¢7¡¢8³ö»·
+  113   2              {
+  114   3                  speed = Speed_Goal_Y2;
+  115   3              }
+  116   2          }
+  117   1      //    //ÆÂµÀ
+  118   1      //    else if(ImageStatus.Road_type == Ramp)
+  119   1      //    {
+  120   1      //        speed = Spedd_Goal_Pd;
+C251 COMPILER V5.60.0,  Motor                                                              25/03/26  17:22:43  PAGE 3   
+
+  121   1      //    }
+  122   1          //ÍäµÀ
+  123   1          else
+  124   1          {
+  125   2              speed = Speed_Goal_Z - (speedhigh * speedhigh * Wandaoxishu) - (speedhigh * Zhidaoxishu);//ËÙ¶È¾ö
+             -²ß£¬×î³¤°×ÁĞÅĞ¶Ï¼Ó¶¥µã£¬ñîºÏ¶ş´Î
+  126   2              if(speed <= Spedd_Goal_Low) speed = Spedd_Goal_Low;
+  127   2          }
+  128   1      
+  129   1          return speed;
+  130   1      }
+  131          
+  132          void speed_measure()
+  133          {
+  134   1          nowspeed = (speed1+speed2)/2;               // µ±Ç°ËÙ¶È
+  135   1      
+  136   1          Speed_Goal = Control_Speed();           //±äËÙ¿ØÖÆ
+  137   1      
+  138   1          seepd_dif();
+  139   1          speed_PIDL();
+  140   1          speed_PIDR();
+  141   1      }
+  142          
+  143          void seepd_dif()
+  144          {
+  145   1          float y,x;
+  146   1          //Ö±µÀÔÈËÙ
+  147   1          if(whitehigh >= 50
+  148   1          && ImageStatus.Road_type != LeftCirque
+  149   1          && ImageStatus.Road_type != RightCirque)
+  150   1          {
+  151   2              Speed_Goal_r = Speed_Goal;
+  152   2              Speed_Goal_l = Speed_Goal;
+  153   2          }
+  154   1      
+  155   1          else//±äËÙ¿ØÖÆ£¨Ò²¾ÍÊÇ²îËÙ¿ØÖÆ£©
+  156   1          {
+  157   2              if(K5352_Duty >= steer_middle)//×ó×ª
+  158   2              {
+  159   3                  x = (K5352_Duty - steer_middle) * Right_Speed_Co;
+  160   3                  if(x > 60)
+  161   3                  {
+  162   4                      x = 60;
+  163   4                  }
+  164   3      
+  165   3                  y = -0.014344 + 0.0078637*x - 0.000014484*x*x;
+  166   3      
+  167   3                  Speed_Goal_l = Speed_Goal * (1 - 0.3875 * 0.8 * y);
+  168   3                  Speed_Goal_r = Speed_Goal * (1 + 0.3875 * 0.2 * y);
+  169   3                  
+  170   3                  // ÏŞÖÆ×î´óËÙ¶È²»³¬¹ı Speed_Goal_Z
+  171   3                  if(Speed_Goal_r > Speed_Goal_Z) Speed_Goal_r = Speed_Goal_Z;
+  172   3                  if(Speed_Goal_l > Speed_Goal_Z) Speed_Goal_l = Speed_Goal_Z;
+  173   3              }
+  174   2             else if(K5352_Duty < steer_middle)//ÓÒ×ª
+  175   2             {
+  176   3                 x = (steer_middle - K5352_Duty) * Left_Speed_Co;
+  177   3                 if(x > 60)
+  178   3                 {
+  179   4                     x = 60;
+  180   4                 }
+  181   3                 y = -0.014344 + 0.0078637*x - 0.000014484*x*x;
+  182   3      
+  183   3                 Speed_Goal_r = Speed_Goal * (1 - 0.3875 * 0.8 * y);
+  184   3                 Speed_Goal_l = Speed_Goal * (1 + 0.3875 * 0.2 * y);
+  185   3                 
+C251 COMPILER V5.60.0,  Motor                                                              25/03/26  17:22:43  PAGE 4   
+
+  186   3                 // ÏŞÖÆ×î´óËÙ¶È²»³¬¹ı Speed_Goal_Z
+  187   3                 if(Speed_Goal_r > Speed_Goal_Z) Speed_Goal_r = Speed_Goal_Z;
+  188   3                 if(Speed_Goal_l > Speed_Goal_Z) Speed_Goal_l = Speed_Goal_Z;
+  189   3             }
+  190   2          }
+  191   1      }
+  192          
+  193          void speed_PIDL(void)
+  194          {
+  195   1          Speed_Encoder_l  =  speed1;//±àÂëÆ÷²É¼¯µ±Ç°ËÙ¶È
+  196   1          Speed_Erro_l     =  Speed_Goal_l - Speed_Encoder_l;   //±àÂëÆ÷·´À¡Ä¿±êÖµÓëµ±Ç°µÄ²îÖµ
+  197   1          Speed_PID_OUT_l += (Speed_P_l * (Speed_Erro_l - Speed_Lasterro_l)  +
+  198   1                              Speed_I_l *  Speed_Erro_l  +
+  199   1                              Speed_D_l * (Speed_Erro_l - 2 * Speed_Lasterro_l + Speed_Preverro_l));
+  200   1          //Êä³öÏŞ·ù
+  201   1          if(Speed_PID_OUT_l < -PWM_MAX) {
+  202   2              Speed_PID_OUT_l = -PWM_MAX;
+  203   2      
+  204   2          }
+  205   1          if(Speed_PID_OUT_l > PWM_MAX ) {
+  206   2              Speed_PID_OUT_l = PWM_MAX;
+  207   2          }
+  208   1          Speed_Preverro_l =  Speed_Lasterro_l;
+  209   1          Speed_Lasterro_l =  Speed_Erro_l;
+  210   1          if(Speed_PID_OUT_l >= 0)
+  211   1          {
+  212   2              gpio_set_level(DIR_L, GPIO_LOW);// DIRÊä³öµÍµçÆ½
+  213   2              pwm_set_duty(PWM_L, Speed_PID_OUT_l);// ¼ÆËãÕ¼¿Õ±È
+  214   2          }
+  215   1          else
+  216   1          {
+  217   2              gpio_set_level(DIR_L, GPIO_HIGH);// DIRÊä³öµÍµçÆ½
+  218   2              pwm_set_duty(PWM_L, -Speed_PID_OUT_l);// ¼ÆËãÕ¼¿Õ±È
+  219   2          }
+  220   1      }
+  221          
+  222          
+  223          void speed_PIDR()
+  224          {
+  225   1          Speed_Encoder_r  =  speed2;//±àÂëÆ÷²É¼¯µ±Ç°ËÙ¶È
+  226   1          Speed_Erro_r     =  Speed_Goal_r - Speed_Encoder_r;   //±àÂëÆ÷·´À¡Ä¿±êÖµÓëµ±Ç°µÄ²îÖµ
+  227   1          Speed_PID_OUT_r += (Speed_P_r * (Speed_Erro_r - Speed_Lasterro_r)  +
+  228   1                              Speed_I_r *  Speed_Erro_r  +
+  229   1                              Speed_D_r * (Speed_Erro_r - 2 * Speed_Lasterro_r + Speed_Preverro_r));
+  230   1          if(Speed_PID_OUT_r < -PWM_MAX) {
+  231   2              Speed_PID_OUT_r = -PWM_MAX;
+  232   2          }
+  233   1          if(Speed_PID_OUT_r > PWM_MAX){
+  234   2              Speed_PID_OUT_r = PWM_MAX;
+  235   2          }
+  236   1          Speed_Preverro_r =  Speed_Lasterro_r;
+  237   1          Speed_Lasterro_r =  Speed_Erro_r;
+  238   1          if(Speed_PID_OUT_r >= 0)
+  239   1          {
+  240   2              gpio_set_level(DIR_R, GPIO_LOW);// DIRÊä³öµÍµçÆ½
+  241   2              pwm_set_duty(PWM_R, Speed_PID_OUT_r);// ¼ÆËãÕ¼¿Õ±È
+  242   2          }
+  243   1          else
+  244   1          {
+  245   2              gpio_set_level(DIR_R, GPIO_HIGH);// DIRÊä³ö¸ßµçÆ½
+  246   2              pwm_set_duty(PWM_R, -Speed_PID_OUT_r);// ¼ÆËãÕ¼¿Õ±È
+  247   2          }
+  248   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+C251 COMPILER V5.60.0,  Motor                                                              25/03/26  17:22:43  PAGE 5   
+
+  code size            =    ------     ------
+  ecode size           =      1899     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =        85          4
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =       250     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

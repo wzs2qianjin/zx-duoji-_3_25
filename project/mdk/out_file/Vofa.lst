@@ -1,0 +1,43 @@
+C251 COMPILER V5.60.0,  Vofa                                                               25/03/26  17:22:45  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE Vofa
+OBJECT MODULE PLACED IN .\out_file\Vofa.obj
+COMPILER INVOKED BY: D:\instill2\C251\BIN\C251.EXE Vofa.c LARGE FLOAT64 ROM(HUGE) WARNINGLEVEL(3) OPTIMIZE(SIZE) BROWSE 
+                    -INCDIR(..\..\libraries\zf_common;..\..\libraries\zf_components;..\..\libraries\zf_device;..\..\libraries\zf_driver;..\us
+                    -er;..\code;..\..\libraries\zf_components\stc32g_usb_lib;..\..\libraries\zf_components\seekfree_assistant) DEBUG PRINT(.\
+                    -out_file\Vofa.lst) TABS(2) OBJECT(.\out_file\Vofa.obj) 
+
+stmt  level    source
+
+    1          #include "zf_common_headfile.h"
+    2          
+    3          float vofta_data[4] = {0};
+    4          
+    5          void Vofa(void){
+    6   1        
+    7   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =         1     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =        16     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        21     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

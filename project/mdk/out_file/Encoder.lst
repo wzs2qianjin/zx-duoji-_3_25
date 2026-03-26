@@ -1,0 +1,79 @@
+C251 COMPILER V5.60.0,  Encoder                                                            25/03/26  17:22:44  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE Encoder
+OBJECT MODULE PLACED IN .\out_file\Encoder.obj
+COMPILER INVOKED BY: D:\instill2\C251\BIN\C251.EXE Encoder.c LARGE FLOAT64 ROM(HUGE) WARNINGLEVEL(3) OPTIMIZE(SIZE) BROW
+                    -SE INCDIR(..\..\libraries\zf_common;..\..\libraries\zf_components;..\..\libraries\zf_device;..\..\libraries\zf_driver;..
+                    -\user;..\code;..\..\libraries\zf_components\stc32g_usb_lib;..\..\libraries\zf_components\seekfree_assistant) DEBUG PRINT
+                    -(.\out_file\Encoder.lst) TABS(2) OBJECT(.\out_file\Encoder.obj) 
+
+stmt  level    source
+
+    1          #include "zf_common_headfile.h"
+    2          #include "Encoder.h"
+    3          
+    4          int16 encoder_data_L = 0;
+    5          int16 encoder_data_R = 0;
+    6          
+    7          void Encoder_Init(void) {
+    8   1          encoder_dir_init(ENCODER_DIR_R, ENCODER_DIR_PULSE_R, ENCODER_DIR_DIR_R); 
+    9   1          encoder_dir_init(ENCODER_DIR_L, ENCODER_DIR_PULSE_L, ENCODER_DIR_DIR_L);
+   10   1      }
+   11          
+   12          void Get_Speed(int16 data_L, int16 data_R, float *Left_Speed, float *Right_Speed)
+   13          {
+   14   1          uint8 Len = 120;//120cm
+   15   1          float C_L = 0,C_R = 0;
+   16   1          double L_pulse = 0,R_pulse = 0;
+   17   1      
+   18   1          L_pulse = (double)Len / 14175;//单位脉冲运动的长度
+   19   1          R_pulse = (double)Len / 14050;//单位脉冲运动的长度
+   20   1      
+   21   1          C_L = (float)L_pulse * data_L;//总长度
+   22   1          C_R = (float)R_pulse * data_R;//总长度
+   23   1      
+   24   1          //单位cm/s;
+   25   1          *Left_Speed = C_L * 200;//速度 = 长度 / 时间
+   26   1          *Right_Speed = C_R * 200;//速度 = 长度 / 时间
+   27   1      }
+   28          
+   29          //void get_sped(void){
+   30          //  speed1 = encoder_get_count(ENCODER_DIR_L);     // 定时器取值
+   31          //    speed2 =  -encoder_get_count(ENCODER_DIR_R);     // 定时器取值
+   32          //  encoder_clear_count(ENCODER_DIR_L);             // 定时器清零
+   33          //    encoder_clear_count(ENCODER_DIR_R);             // 定时器清零
+   34          //}
+*** WARNING C183 IN LINE 14 OF Encoder.c: dead assignment eliminated
+*** WARNING C183 IN LINE 15 OF Encoder.c: dead assignment eliminated
+*** WARNING C183 IN LINE 15 OF Encoder.c: dead assignment eliminated
+*** WARNING C183 IN LINE 16 OF Encoder.c: dead assignment eliminated
+*** WARNING C183 IN LINE 18 OF Encoder.c: dead assignment eliminated
+*** WARNING C183 IN LINE 16 OF Encoder.c: dead assignment eliminated
+*** WARNING C183 IN LINE 19 OF Encoder.c: dead assignment eliminated
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =       131     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =         4          4
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+C251 COMPILER V5.60.0,  Encoder                                                            25/03/26  17:22:44  PAGE 2   
+
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        14     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  7 WARNING(S),  0 ERROR(S)
